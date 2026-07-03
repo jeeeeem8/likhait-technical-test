@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { getExpenses, createExpense } from "../services/api";
+import { fetchExpenses as fetchAllExpenses, getExpenses, createExpense } from "../services/api";
 import { Expense, ExpenseFormData } from "../types";
 import YearNavigation from "../components/YearNavigation";
 import { MonthNavigation } from "../components/MonthNavigation";
@@ -30,6 +30,7 @@ const HistoryPage: React.FC = () => {
   const initial = getInitialYearMonth();
   const [selectedYear, setSelectedYear] = useState(initial.year);
   const [selectedMonth, setSelectedMonth] = useState(initial.month);
+  const [isInitialized, setIsInitialized] = useState(false);
 
   // Update URL when year or month changes
   const updateURL = (year: number, month: number) => {
@@ -42,12 +43,40 @@ const HistoryPage: React.FC = () => {
 
   // Initialize URL params if not present
   useEffect(() => {
-    updateURL(selectedYear, selectedMonth);
+    const initializeSelectedMonth = async () => {
+      try {
+        const allExpenses = await fetchAllExpenses();
+
+        if (allExpenses.length > 0) {
+          const latestExpense = allExpenses.reduce((latest, expense) => {
+            return new Date(expense.date) > new Date(latest.date) ? expense : latest;
+          }, allExpenses[0]);
+
+          const latestDate = new Date(latestExpense.date);
+          const year = latestDate.getFullYear();
+          const month = latestDate.getMonth() + 1;
+
+          setSelectedYear(year);
+          setSelectedMonth(month);
+          updateURL(year, month);
+        }
+      } catch (error) {
+        console.error("Error loading initial month:", error);
+      } finally {
+        setIsInitialized(true);
+      }
+    };
+
+    initializeSelectedMonth();
   }, []);
 
   useEffect(() => {
+    if (!isInitialized) {
+      return;
+    }
+
     fetchExpenses();
-  }, [selectedYear, selectedMonth]);
+  }, [selectedYear, selectedMonth, isInitialized]);
 
   const fetchExpenses = async () => {
     try {

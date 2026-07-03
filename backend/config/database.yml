@@ -1,18 +1,16 @@
 default: &default
-  adapter: mysql2
-  encoding: utf8mb4
+  adapter: sqlite3
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
-  host: <%= ENV.fetch("DATABASE_HOST") { "localhost" } %>
-  username: <%= ENV.fetch("DATABASE_USERNAME") { "root" } %>
-  password: <%= ENV.fetch("DATABASE_PASSWORD") { "" } %>
-  database: <%= ENV.fetch("DATABASE_NAME") { "expense_system_development" } %>
+  timeout: 5000
 
 development:
   <<: *default
+  database: db/development.sqlite3
 
 test:
   <<: *default
-  database: expense_system_test
+  database: db/test.sqlite3
 
 production:
   <<: *default
+  database: db/production.sqlite3
